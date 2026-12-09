@@ -15,9 +15,9 @@ public sealed class CreateMessageEndpoint(DatabaseContext dbContext) : WsEndpoin
     public override async Task<MessageDto> HandleAsync(CreateMessageDto request, IEndpointContext context)
     {
         var token = context.Token;
-
         var currentId = context.Context.User.GetUserId<Guid>();
-        var currentUser = await dbContext.Users.FindAsync(currentId) ??
+
+        if (await dbContext.Users.AnyAsync(c => c.Id != currentId))
             throw new WsException($"User with id {currentId} not found");
 
         if (await dbContext.Chats.AnyAsync(c => c.Id != request.ChatId))
