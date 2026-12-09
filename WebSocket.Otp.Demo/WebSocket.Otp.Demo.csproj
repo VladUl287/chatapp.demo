@@ -15,7 +15,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\WebSocket.Otp.Client\Chat.Client.csproj" />
+    <ProjectReference Include="..\WebSocket.Otp.Client\WebSocket.Otp.Client.csproj" />
   </ItemGroup>
 
 </Project>
