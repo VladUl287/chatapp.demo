@@ -5,7 +5,7 @@ namespace WebSocket.Otp.Demo.Database;
 
 public sealed class DatabaseContext : DbContext
 {
-    public DatabaseContext(DbContextOptions<DatabaseContext> options) : base(opt)
+    public DatabaseContext(DbContextOptions<DatabaseContext> options) : base(options)
     {
         Database.EnsureCreated();
     }
