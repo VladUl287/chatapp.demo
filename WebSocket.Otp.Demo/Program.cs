@@ -1,8 +1,10 @@
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.IdentityModel.Tokens;
 using System.Security.Claims;
 using System.Text;
+using WebSocket.Otp.Demo.Database.Models;
 using WebSocket.Otp.Demo.Extensions;
 using WebSockets.Otp.Core.Extensions;
 using WebSockets.Otp.Core.Middleware;
@@ -37,6 +39,8 @@ var builder = WebApplication.CreateBuilder(args);
                 }
             };
         });
+
+    builder.Services.AddSingleton<IPasswordHasher<User>, PasswordHasher<User>>();
 
     builder.Services.AddWsEndpoints();
 }

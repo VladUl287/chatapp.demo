@@ -1,25 +1,54 @@
-﻿using Microsoft.AspNetCore.Identity.Data;
+﻿using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Identity.Data;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using System.Text;
-using WebSocket.Otp.Demo.Models;
+using WebSocket.Otp.Demo.Database;
+using WebSocket.Otp.Demo.Database.Models;
 
 namespace WebSocket.Otp.Demo.Controllers;
 
 [Route("[controller]/[action]")]
-public class AuthController() : ControllerBase
+public class AuthController(DatabaseContext dbContext, IPasswordHasher<User> hasher) : ControllerBase
 {
     [HttpPost]
-    public IActionResult Login([FromBody] LoginRequest request)
+    public async Task<IActionResult> Register([FromBody] RegisterRequest request)
     {
+        var exists = await dbContext.Users.AnyAsync(u => u.Name == request.Email);
+        if (exists)
+            throw new InvalidOperationException("Username already taken.");
+
         var user = new User
         {
-            Id = 2,
-            Name = "default",
-            Password = "password"
+            Name = request.Email,
+            CreatedAt = DateTime.UtcNow
         };
+
+        user.PasswordHash = hasher.HashPassword(user, request.Password);
+
+        await dbContext.Users.AddAsync(user);
+        await dbContext.SaveChangesAsync();
+
+        return Created();
+    }
+
+    [HttpPost]
+    public async Task<IActionResult> Login([FromBody] LoginRequest request)
+    {
+        var user = await dbContext.Users
+           .AsNoTracking()
+           .FirstOrDefaultAsync(u => u.Name == request.Email);
+
+        if (user is null)
+            return BadRequest();
+
+        var result = hasher.VerifyHashedPassword(user, user.PasswordHash!, request.Password);
+
+        if (result == PasswordVerificationResult.Failed)
+            return BadRequest();
 
         var tokenHandler = new JwtSecurityTokenHandler();
         var key = Encoding.UTF8.GetBytes("secret");
@@ -29,16 +58,17 @@ public class AuthController() : ControllerBase
             Subject = new ClaimsIdentity(
             [
                 new Claim(ClaimTypes.NameIdentifier.ToString(), user.Id.ToString()),
-                new Claim(ClaimTypes.Name.ToString(), user.Name),
-                new Claim(ClaimTypes.Role.ToString(), "User")
+                new Claim(ClaimTypes.Name.ToString(), user.Name)
             ]),
             Expires = DateTime.UtcNow.AddDays(10),
             SigningCredentials = new SigningCredentials(
-                new SymmetricSecurityKey(key),
-                SecurityAlgorithms.HmacSha256Signature)
+                new SymmetricSecurityKey(key), SecurityAlgorithms.HmacSha256Signature)
         };
 
         var token = tokenHandler.CreateToken(tokenDescriptor);
-        return Ok(new { Token = tokenHandler.WriteToken(token) });
+        return Ok(new
+        {
+            Token = tokenHandler.WriteToken(token)
+        });
     }
 }
