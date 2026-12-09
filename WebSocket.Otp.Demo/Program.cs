@@ -1,9 +1,11 @@
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using System.Security.Claims;
 using System.Text;
+using WebSocket.Otp.Demo.Database;
 using WebSocket.Otp.Demo.Database.Models;
 using WebSocket.Otp.Demo.Extensions;
 using WebSockets.Otp.Core.Extensions;
@@ -12,6 +14,11 @@ using WebSockets.Otp.Core.Middleware;
 var builder = WebApplication.CreateBuilder(args);
 {
     builder.Services.AddControllers();
+
+    builder.Services.AddDbContext<DatabaseContext>(options =>
+    {
+        options.UseInMemoryDatabase("db");
+    });
 
     builder.Services.AddAuthorization();
     builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
@@ -50,6 +57,11 @@ var app = builder.Build();
     app.UseHttpsRedirection();
 
     app.MapGet("/health", () => "ok");
+
+    app.UseBlazorFrameworkFiles();
+    app.UseStaticFiles();
+    app.UseRouting();
+    app.MapFallbackToFile("index.html");
 
     app.MapWsEndpoints("/ws",
         (opt) =>

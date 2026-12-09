@@ -5,6 +5,11 @@ namespace WebSocket.Otp.Demo.Database;
 
 public sealed class DatabaseContext : DbContext
 {
+    public DatabaseContext(DbContextOptions<DatabaseContext> options) : base(opt)
+    {
+        Database.EnsureCreated();
+    }
+
     public DbSet<User> Users => Set<User>();
     public DbSet<Chat> Chats => Set<Chat>();
     public DbSet<ChatUser> ChatsUsers => Set<ChatUser>();
