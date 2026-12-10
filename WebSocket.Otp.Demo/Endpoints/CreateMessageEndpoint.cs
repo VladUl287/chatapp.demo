@@ -9,7 +9,7 @@ using WebSockets.Otp.Abstractions.Exceptions;
 
 namespace WebSocket.Otp.Demo.Endpoints;
 
-[WsEndpoint("message/create")]
+[WsEndpoint("messages/create")]
 public sealed class CreateMessageEndpoint(DatabaseContext dbContext) : WsEndpoint<CreateMessageDto, MessageDto>
 {
     public override async Task<MessageDto> HandleAsync(CreateMessageDto request, IEndpointContext context)
@@ -27,7 +27,8 @@ public sealed class CreateMessageEndpoint(DatabaseContext dbContext) : WsEndpoin
         {
             ChatId = request.ChatId,
             UserId = currentId,
-            Content = request.Content
+            Content = request.Content,
+            CreatedAt = DateTime.UtcNow
         };
         await dbContext.Messages.AddAsync(message, token);
         await dbContext.SaveChangesAsync(token);
@@ -37,7 +38,8 @@ public sealed class CreateMessageEndpoint(DatabaseContext dbContext) : WsEndpoin
             Id = message.Id,
             ChatId = message.ChatId,
             UserId = message.UserId,
-            Content = message.Content
+            Content = message.Content,
+            CreatedAt = message.CreatedAt
         };
 
         await context.Send.SendAsync("message/created", result, token);

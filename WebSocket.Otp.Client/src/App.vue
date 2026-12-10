@@ -1,85 +1,139 @@
-<script setup lang="ts">
-import { RouterLink, RouterView } from 'vue-router'
-import HelloWorld from './components/HelloWorld.vue'
-</script>
-
 <template>
-  <header>
-    <img alt="Vue logo" class="logo" src="@/assets/logo.svg" width="125" height="125" />
-
-    <div class="wrapper">
-      <HelloWorld msg="You did it!" />
-
+  <div class="layout">
+    <aside class="sidebar">
       <nav>
-        <RouterLink to="/">Home</RouterLink>
-        <RouterLink to="/about">About</RouterLink>
+        <button v-for="item in nav" :key="item.id" type="button" class="nav-item" @click="selectChat(item.id)">
+          <span class="icon">👤</span>
+          <span>{{ item.name }}</span>
+        </button>
       </nav>
-    </div>
-  </header>
+      <div class="spacer" />
+      <div class="user">
+        <span>{{ auth.user.value?.name }}</span>
+        <button type="button" class="link" @click="auth.logout()">Logout</button>
+      </div>
+    </aside>
 
-  <RouterView />
+    <main class="content">
+      <RouterView v-slot="{ Component }">
+        <component :is="Component" />
+      </RouterView>
+    </main>
+  </div>
 </template>
 
-<style scoped>
-header {
-  line-height: 1.5;
-  max-height: 100vh;
+<script setup lang="ts">
+import { RouterView, useRouter } from 'vue-router'
+import { useAuth } from '@/services/useAuth'
+import { inject, onMounted, ref } from 'vue'
+import { ClientKey } from './utils.ts'
+import type { User } from './services/authService.ts'
+
+const auth = useAuth()
+
+const client = inject(ClientKey)!
+
+const nav = ref<User[]>()
+onMounted(async () => {
+  nav.value = await client.send<any, User[]>('users/get', {
+    hasCommonChat: false,
+    count: 25,
+    skip: 0
+  })
+})
+
+type Chat = {
+  id: string,
+  name: string
 }
 
-.logo {
-  display: block;
-  margin: 0 auto 2rem;
+const router = useRouter()
+const selectChat = async (userId: string) => {
+  const chat = await client.send<any, Chat>('chats/getOrCreate', { userId })
+  router.push({ path: 'chat', query: { id: chat.id } })
+}
+</script>
+
+<style scoped>
+.layout {
+  display: grid;
+  grid-template-columns: 240px 1fr;
+  height: 100vh;
+  width: 100%;
+  background: #0f172a;
+  color: #e2e8f0;
+  font-family: system-ui, sans-serif;
+}
+
+.sidebar {
+  display: flex;
+  flex-direction: column;
+  padding: 16px 12px;
+  border-right: 1px solid #334155;
+  background: #1e293b;
 }
 
 nav {
-  width: 100%;
-  font-size: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.nav-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  color: #94a3b8;
+  text-decoration: none;
+  font-size: 0.9rem;
+  transition: background 0.15s, color 0.15s;
+}
+
+.nav-item:hover {
+  background: #334155;
+  color: #e2e8f0;
+}
+
+.nav-item.active {
+  background: #6366f1;
+  color: #fff;
+}
+
+.icon {
+  width: 16px;
   text-align: center;
-  margin-top: 2rem;
 }
 
-nav a.router-link-exact-active {
-  color: var(--color-text);
+.spacer {
+  flex: 1;
 }
 
-nav a.router-link-exact-active:hover {
-  background-color: transparent;
+.user {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 12px;
+  border-top: 1px solid #334155;
+  font-size: 0.85rem;
+  color: #cbd5e1;
 }
 
-nav a {
-  display: inline-block;
-  padding: 0 1rem;
-  border-left: 1px solid var(--color-border);
-}
-
-nav a:first-of-type {
+.link {
+  background: none;
   border: 0;
+  color: #818cf8;
+  cursor: pointer;
+  font-size: 0.85rem;
 }
 
-@media (min-width: 1024px) {
-  header {
-    display: flex;
-    place-items: center;
-    padding-right: calc(var(--section-gap) / 2);
-  }
+.link:hover {
+  text-decoration: underline;
+}
 
-  .logo {
-    margin: 0 2rem 0 0;
-  }
-
-  header .wrapper {
-    display: flex;
-    place-items: flex-start;
-    flex-wrap: wrap;
-  }
-
-  nav {
-    text-align: left;
-    margin-left: -1rem;
-    font-size: 1rem;
-
-    padding: 1rem 0;
-    margin-top: 1rem;
-  }
+.content {
+  overflow: auto;
+  padding: 24px;
 }
 </style>

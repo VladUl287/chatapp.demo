@@ -10,4 +10,6 @@ public sealed class Message
 
     public Guid ChatId { get; init; }
     public Chat? Chat { get; init; }
+
+    public DateTime CreatedAt { get; init; }
 }

@@ -8,6 +8,7 @@ using System.Security.Claims;
 using System.Text;
 using WebSocket.Otp.Demo.Database;
 using WebSocket.Otp.Demo.Database.Models;
+using WebSocket.Otp.Demo.DTOs.User;
 
 namespace WebSocket.Otp.Demo.Controllers;
 
@@ -51,7 +52,7 @@ public class AuthController(DatabaseContext dbContext, IPasswordHasher<User> has
             return BadRequest();
 
         var tokenHandler = new JwtSecurityTokenHandler();
-        var key = Encoding.UTF8.GetBytes("secret");
+        var key = Encoding.UTF8.GetBytes("secretsecretsecretsecretsecretsecretsecretsecret");
 
         var tokenDescriptor = new SecurityTokenDescriptor
         {
@@ -68,6 +69,11 @@ public class AuthController(DatabaseContext dbContext, IPasswordHasher<User> has
         var token = tokenHandler.CreateToken(tokenDescriptor);
         return Ok(new
         {
+            User = new UserDto
+            {
+                Id = user.Id,
+                Name = user.Name
+            },
             Token = tokenHandler.WriteToken(token)
         });
     }

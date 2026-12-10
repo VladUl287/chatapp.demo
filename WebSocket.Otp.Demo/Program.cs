@@ -8,6 +8,7 @@ using System.Text;
 using WebSocket.Otp.Demo.Database;
 using WebSocket.Otp.Demo.Database.Models;
 using WebSocket.Otp.Demo.Extensions;
+using WebSocket.Otp.Demo.Jobs;
 using WebSockets.Otp.Core.Extensions;
 using WebSockets.Otp.Core.Middleware;
 
@@ -17,8 +18,12 @@ var builder = WebApplication.CreateBuilder(args);
 
     builder.Services.AddDbContext<DatabaseContext>(options =>
     {
-        options.UseInMemoryDatabase("db");
+        options.UseInMemoryDatabase("db2");
     });
+
+    builder.Services.AddCors();
+
+    builder.Services.AddHostedService<OnStartJob>();
 
     builder.Services.AddAuthorization();
     builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
@@ -27,7 +32,7 @@ var builder = WebApplication.CreateBuilder(args);
             options.TokenValidationParameters = new TokenValidationParameters
             {
                 ValidateIssuerSigningKey = true,
-                IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes("secret")),
+                IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes("secretsecretsecretsecretsecretsecretsecretsecret")),
                 ValidateIssuer = false,
                 ValidateAudience = false,
                 RoleClaimType = ClaimTypes.Role
@@ -54,7 +59,12 @@ var builder = WebApplication.CreateBuilder(args);
 
 var app = builder.Build();
 {
-    app.UseHttpsRedirection();
+    //app.UseHttpsRedirection();
+
+    app.UseCors(c =>
+    {
+        c.AllowAnyHeader().AllowAnyMethod().AllowAnyOrigin();
+    });
 
     app.MapGet("/health", () => "ok");
 

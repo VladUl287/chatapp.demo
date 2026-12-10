@@ -1,15 +1,32 @@
 ﻿using Microsoft.EntityFrameworkCore;
 using WebSocket.Otp.Demo.Database;
 using WebSocket.Otp.Demo.DTOs.User;
+using WebSocket.Otp.Demo.Extensions;
+using WebSockets.Otp.Abstractions.Attributes;
 using WebSockets.Otp.Abstractions.Endpoints;
 
 namespace WebSocket.Otp.Demo.Endpoints;
 
+[WsEndpoint("users/get")]
 public sealed class GetUsersEndpoint(DatabaseContext dbContext) : WsEndpoint<GetUsersDto, List<UserDto>>
 {
     public override Task<List<UserDto>> HandleAsync(GetUsersDto request, IEndpointContext context)
     {
-        return dbContext.Users
+        var currentId = context.Context.User.GetUserId<Guid>();
+
+        var query = dbContext.Users.AsQueryable()
+            .Where(c => c.Id != currentId);
+
+        if (request.HasCommonChat)
+        {
+            query = query.Where(c => c.ChatsUsers!.Any(cu => cu.UserId == currentId));
+        }
+        else
+        {
+            query = query.Where(c => !c.ChatsUsers!.Any(cu => cu.UserId == currentId));
+        }
+
+        return query
             .OrderByDescending(c => c.CreatedAt)
             .Skip(request.Skip)
             .Take(request.Count)
