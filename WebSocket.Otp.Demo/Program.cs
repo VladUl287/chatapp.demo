@@ -54,16 +54,12 @@ var builder = WebApplication.CreateBuilder(args);
 
 var app = builder.Build();
 {
-    //app.UseHttpsRedirection();
+    app.UseHttpsRedirection();
 
     app.MapGet("/health", () => "ok");
 
-    app.UseBlazorFrameworkFiles();
-    app.UseStaticFiles();
-    app.UseRouting();
-    app.MapFallbackToFile("index.html");
-
     app.MapControllers();
+
     app.MapWsEndpoints("/ws",
         (opt) =>
         {
