@@ -14,8 +14,4 @@
     <PackageReference Include="WebSockets.Otp.Core" Version="0.1.2" />
   </ItemGroup>
 
-  <ItemGroup>
-    <ProjectReference Include="..\WebSocket.Otp.Client\WebSocket.Otp.Client.csproj" />
-  </ItemGroup>
-
 </Project>

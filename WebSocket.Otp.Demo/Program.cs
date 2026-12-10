@@ -54,7 +54,7 @@ var builder = WebApplication.CreateBuilder(args);
 
 var app = builder.Build();
 {
-    app.UseHttpsRedirection();
+    //app.UseHttpsRedirection();
 
     app.MapGet("/health", () => "ok");
 
@@ -63,6 +63,7 @@ var app = builder.Build();
     app.UseRouting();
     app.MapFallbackToFile("index.html");
 
+    app.MapControllers();
     app.MapWsEndpoints("/ws",
         (opt) =>
         {
@@ -82,7 +83,7 @@ var app = builder.Build();
 
                 await context.Manager.RemoveFromGroup(userId, context.Connection.Id, default);
             };
-        });
+        }); 
 
     app.Run();
 }
