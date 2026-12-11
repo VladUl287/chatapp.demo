@@ -17,11 +17,12 @@ public class OnStartJob(IServiceScopeFactory scopeFactory) : IHostedService
 
         var hasher = scope.ServiceProvider.GetRequiredService<IPasswordHasher<User>>();
 
-        foreach (var i in Enumerable.Range(0, 10))
+        foreach (var i in Enumerable.Range(0, 3))
         {
             var user = new User
             {
                 Name = $"guest{i}",
+                Avatar = $"https://ui-avatars.com/api/?name=guest+{i}&size=35",
                 CreatedAt = DateTime.UtcNow
             };
             user.PasswordHash = hasher.HashPassword(user, "guest");

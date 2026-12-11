@@ -35,7 +35,8 @@ public sealed class GetUsersEndpoint(DatabaseContext dbContext) : WsEndpoint<Get
             .Select(c => new UserDto
             {
                 Id = c.Id,
-                Name = c.Name
+                Name = c.Name,
+                Avatar = c.Avatar
             })
             .ToListAsync();
     }

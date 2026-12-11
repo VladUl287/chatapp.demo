@@ -15,15 +15,12 @@ using WebSockets.Otp.Core.Middleware;
 
 var builder = WebApplication.CreateBuilder(args);
 {
-    builder.Services.AddControllers();
-
     var jwtOptionsSection = builder.Configuration.GetSection(JwtOptions.SectionName);
     builder.Services.Configure<JwtOptions>(jwtOptionsSection);
 
-    builder.Services.AddDbContext<DatabaseContext>(options =>
-    {
-        options.UseInMemoryDatabase("db2");
-    });
+    builder.Services.AddControllers();
+
+    builder.Services.AddDbContext<DatabaseContext>(options => options.UseInMemoryDatabase("db2"));
 
     builder.Services.AddCors();
 
