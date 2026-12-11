@@ -6,20 +6,29 @@ import router from './router'
 import { useWsClient } from 'websockets.otp.js/client'
 import { AuthKey, AuthService } from './services/authService.ts'
 import { ClientKey } from './utils.ts'
-
-const app = createApp(App)
+import Auth from './Auth.vue'
 
 const auth = new AuthService()
-const token = await auth.login({ email: 'guest1', password: 'guest' })
 
-app.provide(AuthKey, auth)
+if(!auth.user.value) {
+    const authApp = createApp(Auth)
 
-const client = useWsClient({ url: 'ws://localhost:5288/ws?access_token=' + token })
-await client.connect()
+    authApp.provide(AuthKey, auth)
 
-app.provide(ClientKey, client)
+    authApp.mount('#app')
+}
+else {
+    const app = createApp(App)
 
-app.use(createPinia())
-app.use(router)
+    app.provide(AuthKey, auth)
 
-app.mount('#app')
+    const client = useWsClient({ url: 'ws://localhost:5288/ws?access_token=' + auth.token.value })
+    await client.connect()
+
+    app.provide(ClientKey, client)
+
+    app.use(createPinia())
+    app.use(router)
+
+    app.mount('#app')
+}

@@ -21,6 +21,14 @@ export class AuthService {
   loading = ref(false)
   error = ref<string | null>(null)
 
+  constructor() {
+    const user = localStorage.getItem('user')
+    if(user) {
+      this.user.value = JSON.parse(user)
+    }
+    this.token.value = localStorage.getItem('token')
+  }
+
   async login(creds: Credentials): Promise<User> {
     this.loading.value = true
     this.error.value = null
@@ -36,6 +44,8 @@ export class AuthService {
       }
       this.user.value = data.user
       this.token.value = data.token
+      localStorage.setItem('user', JSON.stringify(data.user))
+      localStorage.setItem('token', data.token)
       return data.token
     } catch (e: any) {
       this.error.value = e?.message ?? 'Login failed'
