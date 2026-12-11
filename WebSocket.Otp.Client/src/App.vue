@@ -2,79 +2,120 @@
   <div class="layout">
     <aside class="sidebar">
       <div class="tabs" role="tablist">
-        <button role="tab" :aria-selected="mode === 'chats'" :class="{ active: mode === 'chats' }" type="button"
-          @click="mode = 'chats'">Chats</button>
-        <button role="tab" :aria-selected="mode === 'users'" :class="{ active: mode === 'users' }" type="button"
-          @click="mode = 'users'">Users</button>
+        <button v-for="tab in (['chats', 'users'] as const)" :key="tab" role="tab" type="button"
+          :aria-selected="mode === tab" :class="{ active: mode === tab }" @click="mode = tab">
+          {{ tab === 'chats' ? 'Chats' : 'Users' }}
+        </button>
       </div>
 
-      <nav v-if="mode === 'users'">
-        <button v-for="item in nav" :key="item.id" type="button" class="nav-item" @click="selectChat(item.id)">
+      <div v-if="isLoading" class="status-text">Loading...</div>
+      <div v-else-if="error" class="status-text error">{{ error }}</div>
+
+      <nav v-else-if="mode === 'users'" class="nav-list">
+        <p v-if="users.length === 0" class="status-text">No new users found.</p>
+        <button v-for="user in users" :key="user.id" type="button" class="nav-item" :disabled="isCreatingChat"
+          @click="startChat(user.id)">
           <span class="icon">👤</span>
-          <span>{{ item.name }}</span>
+          <span class="truncate">{{ user.name }}</span>
         </button>
       </nav>
-      <nav v-else>
-        <RouterLink v-for="item in chats" :key="item.id" :to="{ name: 'chat', params: { id: item.id } }"
+
+      <nav v-else class="nav-list">
+        <p v-if="chats.length === 0" class="status-text">No active chats.</p>
+        <RouterLink v-for="chat in chats" :key="chat.id" :to="{ name: 'chat', params: { id: chat.id } }"
           class="nav-item" active-class="active">
           <span class="icon">▦</span>
-          <span>{{item.users.find(c => c.id !== auth.user.value?.id)?.name}}</span>
+          <span class="truncate">{{ getChatPartnerName(chat) }}</span>
         </RouterLink>
       </nav>
+
       <div class="spacer" />
-      <div class="user">
-        <span>{{ auth.user.value?.name }}</span>
+
+      <div class="user-footer">
+        <span class="truncate">{{ auth.user.value?.name }}</span>
         <button type="button" class="link" @click="auth.logout()">Logout</button>
       </div>
     </aside>
 
     <main class="content">
-      <RouterView v-slot="{ Component }">
-        <component :is="Component" />
-      </RouterView>
+      <RouterView />
     </main>
   </div>
 </template>
 
 <script setup lang="ts">
+import { inject, onMounted, ref } from 'vue'
 import { RouterView, useRouter } from 'vue-router'
 import { useAuth } from '@/services/useAuth'
-import { inject, onMounted, ref } from 'vue'
-import { ClientKey } from './utils.ts'
-import type { User } from './services/authService.ts'
-
-const auth = useAuth()
-
-const mode = ref<'users' | 'chats'>('chats')
-
-const client = inject(ClientKey)!
-
-const nav = ref<User[]>([])
-const chats = ref<Chat[]>([])
-onMounted(async () => {
-  chats.value = await client.send<any, Chat[]>('chats/get', {
-    count: 25,
-    skip: 0,
-  })
-  nav.value = await client.send<any, User[]>('users/get', {
-    hasCommonChat: false,
-    count: 25,
-    skip: 0
-  })
-})
+import { ClientKey } from './utils'
+import type { User } from './services/authService'
 
 type Chat = {
-  id: string,
+  id: string
   users: User[]
 }
 
+const auth = useAuth()
 const router = useRouter()
-const selectChat = async (userId: string) => {
-  const chat = await client.send<any, Chat>('chats/getOrCreate', { userId })
-  router.push({ path: 'chat', query: { id: chat.id } })
-  chats.value.push(chat)
-  mode.value = 'chats'
+const client = inject(ClientKey)!
+
+const mode = ref<'users' | 'chats'>('chats')
+const users = ref<User[]>([])
+const chats = ref<Chat[]>([])
+const isLoading = ref(true)
+const isCreatingChat = ref(false)
+const error = ref<string | null>(null)
+
+const getChatPartnerName = (chat: Chat): string => {
+  const partner = chat.users.find((u) => u.id !== auth.user.value?.id)
+  return partner?.name ?? 'Unknown User'
 }
+
+const startChat = async (userId: string) => {
+  if (isCreatingChat.value) return
+  isCreatingChat.value = true
+
+  try {
+    const chat = await client.send<{ userId: string }, Chat>('chats/getOrCreate', { userId })
+
+    // Prevent duplicate chats in the list if it already existed
+    if (!chats.value.some((c) => c.id === chat.id)) {
+      chats.value.unshift(chat)
+    }
+
+    // Remove the user from the "new users" list since you now share a chat
+    users.value = users.value.filter((u) => u.id !== userId)
+
+    mode.value = 'chats'
+    await router.push({ name: 'chat', params: { id: chat.id } })
+  } catch (err) {
+    console.error('Failed to open chat:', err)
+  } finally {
+    isCreatingChat.value = false
+  }
+}
+
+onMounted(async () => {
+  try {
+    // Fetch both endpoints concurrently instead of sequentially
+    const [fetchedChats, fetchedUsers] = await Promise.all([
+      client.send<Record<string, number>, Chat[]>('chats/get', { count: 25, skip: 0 }),
+      client.send<Record<string, unknown>, User[]>('users/get', {
+        hasCommonChat: false,
+        count: 25,
+        skip: 0,
+      }),
+    ])
+
+    chats.value = fetchedChats
+    users.value = fetchedUsers
+  } catch (err) {
+    error.value = 'Failed to load sidebar data.'
+    console.error(err)
+  } finally {
+    isLoading.value = false
+  }
+})
 </script>
 
 <style scoped>
@@ -85,65 +126,74 @@ const selectChat = async (userId: string) => {
   width: 100%;
   background: #0f172a;
   color: #e2e8f0;
-  font-family: system-ui, sans-serif;
+  font-family: system-ui, -apple-system, sans-serif;
 }
 
 .sidebar {
   display: flex;
-  gap: 4px;
   flex-direction: column;
+  gap: 8px;
   padding: 16px 12px;
   border-right: 1px solid #334155;
   background: #1e293b;
+  overflow: hidden;
 }
 
 .tabs {
   display: flex;
   gap: 4px;
+  background: #0f172a;
+  padding: 4px;
+  border-radius: 10px;
 }
 
 .tabs button {
-  width: 100%;
-  padding: 10px 12px;
-  border-radius: 8px;
+  flex: 1;
+  padding: 8px 12px;
+  border-radius: 6px;
   border: none;
-  color: #fff;
+  color: #94a3b8;
+  font-weight: 500;
   cursor: pointer;
-  background-color: transparent;
+  background: transparent;
+  transition: background 0.15s, color 0.15s;
+}
+
+.tabs button:hover {
+  color: #e2e8f0;
 }
 
 .tabs button.active {
   background: #6366f1;
+  color: #fff;
 }
 
-nav {
+.nav-list {
   display: flex;
   flex-direction: column;
   gap: 4px;
-  color: #94a3b8;
-  text-decoration: none;
+  overflow-y: auto;
 }
 
 .nav-item {
   display: flex;
   align-items: center;
   gap: 10px;
+  width: 100%;
   padding: 10px 12px;
+  border: none;
   border-radius: 8px;
+  background: transparent;
   color: #94a3b8;
-  text-decoration: none;
-  background: #334155;
+  font-family: inherit;
   font-size: 0.9rem;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
   transition: background 0.15s, color 0.15s;
 }
 
-button.nav-item {
-  cursor: pointer;
-  border-color: #334155;
-  font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, 'Open Sans', 'Helvetica Neue', sans-serif;
-}
-
-.nav-item:hover {
+.nav-item:hover:not(:disabled) {
   background: #334155;
   color: #e2e8f0;
 }
@@ -153,20 +203,44 @@ button.nav-item {
   color: #fff;
 }
 
+.nav-item:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
 .icon {
   width: 16px;
+  flex-shrink: 0;
   text-align: center;
+}
+
+.truncate {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.status-text {
+  padding: 12px;
+  font-size: 0.85rem;
+  color: #64748b;
+  text-align: center;
+}
+
+.status-text.error {
+  color: #f87171;
 }
 
 .spacer {
   flex: 1;
 }
 
-.user {
+.user-footer {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 12px;
+  gap: 8px;
+  padding: 12px 8px 4px;
   border-top: 1px solid #334155;
   font-size: 0.85rem;
   color: #cbd5e1;
@@ -178,6 +252,7 @@ button.nav-item {
   color: #818cf8;
   cursor: pointer;
   font-size: 0.85rem;
+  flex-shrink: 0;
 }
 
 .link:hover {
