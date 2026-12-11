@@ -123,7 +123,7 @@ onMounted(async () => {
 <style scoped>
 .layout {
   display: grid;
-  grid-template-columns: 240px 1fr;
+  grid-template-columns: .3fr 1fr;
   height: 100vh;
   width: 100%;
   background: #0f172a;
