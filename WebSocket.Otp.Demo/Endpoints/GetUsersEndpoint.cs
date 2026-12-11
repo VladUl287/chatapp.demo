@@ -8,7 +8,7 @@ using WebSockets.Otp.Abstractions.Endpoints;
 namespace WebSocket.Otp.Demo.Endpoints;
 
 [WsEndpoint("users/get")]
-public sealed class UsersGetEndpoint(DatabaseContext dbContext) : WsEndpoint<GetUsersDto, List<UserDto>>
+public sealed class GetUsersEndpoint(DatabaseContext dbContext) : WsEndpoint<GetUsersDto, List<UserDto>>
 {
     public override Task<List<UserDto>> HandleAsync(GetUsersDto request, IEndpointContext context)
     {
@@ -19,11 +19,13 @@ public sealed class UsersGetEndpoint(DatabaseContext dbContext) : WsEndpoint<Get
 
         if (request.HasCommonChat)
         {
-            query = query.Where(c => c.ChatsUsers!.Any(cu => cu.UserId == currentId));
+            query = query.Where(u => u.ChatsUsers!.Any(cu =>
+                cu.Chat!.ChatsUsers!.Any(otherCu => otherCu.UserId == currentId)));
         }
         else
         {
-            query = query.Where(c => !c.ChatsUsers!.Any(cu => cu.UserId == currentId));
+            query = query.Where(u => !u.ChatsUsers!.Any(cu =>
+                cu.Chat!.ChatsUsers!.Any(otherCu => otherCu.UserId == currentId)));
         }
 
         return query
