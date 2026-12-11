@@ -2,6 +2,7 @@
 using Microsoft.AspNetCore.Identity.Data;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
@@ -9,11 +10,12 @@ using System.Text;
 using WebSocket.Otp.Demo.Database;
 using WebSocket.Otp.Demo.Database.Models;
 using WebSocket.Otp.Demo.DTOs.User;
+using WebSocket.Otp.Demo.Options;
 
 namespace WebSocket.Otp.Demo.Controllers;
 
 [Route("[controller]/[action]")]
-public class AuthController(DatabaseContext dbContext, IPasswordHasher<User> hasher) : ControllerBase
+public class AuthController(DatabaseContext dbContext, IOptions<JwtOptions> jwtOptions, IPasswordHasher<User> hasher) : ControllerBase
 {
     [HttpPost]
     public async Task<IActionResult> Register([FromBody] RegisterRequest request)
@@ -52,7 +54,7 @@ public class AuthController(DatabaseContext dbContext, IPasswordHasher<User> has
             return BadRequest();
 
         var tokenHandler = new JwtSecurityTokenHandler();
-        var key = Encoding.UTF8.GetBytes("secretsecretsecretsecretsecretsecretsecretsecret");
+        var key = Encoding.UTF8.GetBytes(jwtOptions.Value.SecretKey);
 
         var tokenDescriptor = new SecurityTokenDescriptor
         {
