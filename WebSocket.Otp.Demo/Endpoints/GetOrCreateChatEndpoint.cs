@@ -39,7 +39,10 @@ public sealed class GetOrCreateChatEndpoint(DatabaseContext dbContext) : WsEndpo
         if (existingChat is not null)
             return existingChat;
 
-        var chat = new Chat();
+        var chat = new Chat()
+        {
+            CreatedAt = DateTime.UtcNow
+        };
         await dbContext.Chats.AddAsync(chat, token);
         await dbContext.ChatsUsers.AddRangeAsync(
             new ChatUser

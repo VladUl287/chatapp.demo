@@ -1,11 +1,25 @@
 <template>
   <div class="layout">
     <aside class="sidebar">
-      <nav>
+      <div class="tabs" role="tablist">
+        <button role="tab" :aria-selected="mode === 'chats'" :class="{ active: mode === 'chats' }" type="button"
+          @click="mode = 'chats'">Chats</button>
+        <button role="tab" :aria-selected="mode === 'users'" :class="{ active: mode === 'users' }" type="button"
+          @click="mode = 'users'">Users</button>
+      </div>
+
+      <nav v-if="mode === 'users'">
         <button v-for="item in nav" :key="item.id" type="button" class="nav-item" @click="selectChat(item.id)">
           <span class="icon">👤</span>
           <span>{{ item.name }}</span>
         </button>
+      </nav>
+      <nav v-else>
+        <RouterLink v-for="item in chats" :key="item.id" :to="'chat?id=' + item.id" class="nav-item"
+          active-class="active">
+          <span class="icon">▦</span>
+          <span>{{ item.name }}</span>
+        </RouterLink>
       </nav>
       <div class="spacer" />
       <div class="user">
@@ -31,10 +45,17 @@ import type { User } from './services/authService.ts'
 
 const auth = useAuth()
 
+const mode = ref<'users' | 'chats'>('chats')
+
 const client = inject(ClientKey)!
 
-const nav = ref<User[]>()
+const nav = ref<User[]>([])
+const chats = ref<Chat[]>([])
 onMounted(async () => {
+  chats.value = await client.send<any, Chat[]>('chats/get', {
+    count: 25,
+    skip: 0,
+  })
   nav.value = await client.send<any, User[]>('users/get', {
     hasCommonChat: false,
     count: 25,
@@ -51,6 +72,8 @@ const router = useRouter()
 const selectChat = async (userId: string) => {
   const chat = await client.send<any, Chat>('chats/getOrCreate', { userId })
   router.push({ path: 'chat', query: { id: chat.id } })
+  chats.value.push(chat)
+  mode.value = 'chats'
 }
 </script>
 
