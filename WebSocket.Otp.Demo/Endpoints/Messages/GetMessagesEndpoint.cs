@@ -2,6 +2,7 @@
 using WebSocket.Otp.Demo.Database;
 using WebSocket.Otp.Demo.DTOs.Message;
 using WebSocket.Otp.Demo.DTOs.User;
+using WebSocket.Otp.Demo.Extensions;
 using WebSockets.Otp.Abstractions.Attributes;
 using WebSockets.Otp.Abstractions.Endpoints;
 
@@ -12,8 +13,9 @@ public sealed class GetMessagesEndpoint(DatabaseContext dbContext) : WsEndpoint<
 {
     public override Task<List<MessageDto>> HandleAsync(GetMessageRequestDto request, IEndpointContext context)
     {
+        var userId = context.Context.User.GetUserId<Guid>();
         return dbContext.Messages
-            .Where(c => c.ChatId == request.ChatId)
+            .Where(c => c.ChatId == request.ChatId && c.Chat!.ChatsUsers!.Any(c => c.UserId == userId))
             .OrderBy(c => c.CreatedAt)
             .Skip(request.Skip)
             .Take(request.Count)
