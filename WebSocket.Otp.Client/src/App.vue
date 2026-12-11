@@ -119,7 +119,7 @@ onMounted(async () => {
   }
 })
 
-const off = client.receive('chats/created', async (value: Chat) => {
+const off = client.receive('chat/created', async (value: Chat) => {
   chats.value.push(value)
 })
 

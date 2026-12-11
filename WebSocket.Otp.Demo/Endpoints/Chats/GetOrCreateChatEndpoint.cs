@@ -80,7 +80,7 @@ public sealed class GetOrCreateChatEndpoint(DatabaseContext dbContext) : WsEndpo
             .Group(currentId.ToString())
             .Group(requestetId.ToString())
             .Except(context.Connection.Id)
-            .SendAsync("chats/created", result, token);
+            .SendAsync("chat/created", result, token);
 
         return result;
     }

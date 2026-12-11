@@ -5,9 +5,9 @@ using WebSockets.Otp.Abstractions.Attributes;
 using WebSockets.Otp.Abstractions.Endpoints;
 using WebSockets.Otp.Abstractions.Exceptions;
 
-namespace WebSocket.Otp.Demo.Endpoints.Messages;
+namespace WebSocket.Otp.Demo.Endpoints.Chats;
 
-[WsEndpoint("messages/typing")]
+[WsEndpoint("chat/typing")]
 public sealed class TypingMessageEndpoint(DatabaseContext dbContext) : WsEndpoint<Guid>
 {
     public override async Task HandleAsync(Guid chatId, IEndpointContext context)

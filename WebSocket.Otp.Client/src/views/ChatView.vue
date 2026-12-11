@@ -22,9 +22,18 @@
       </div>
     </div>
 
+    <div class="typing-indicator" aria-live="polite">
+      <template v-if="typingLabel">
+        <span class="typing-dots" aria-hidden="true">
+          <i /><i /><i />
+        </span>
+        <span>{{ typingLabel }}</span>
+      </template>
+    </div>
+
     <form class="composer" @submit.prevent="sendMessage">
       <textarea ref="textareaRef" v-model="draft" name="draft" placeholder="Type a message…" rows="1"
-        :disabled="sending" @input="autoResize" @keydown.enter.exact.prevent="sendMessage" />
+        :disabled="sending" @input="handleInput" @keydown.enter.exact.prevent="sendMessage" />
       <button type="submit" :disabled="sending || !draft.trim()">
         {{ sending ? 'Sending…' : 'Send' }}
       </button>
@@ -33,7 +42,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, inject, nextTick, onUnmounted, ref, watch } from 'vue'
+import { computed, inject, nextTick, onBeforeUnmount, onUnmounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import type { User } from '@/services/authService'
 import { useAuth } from '@/services/useAuth'
@@ -147,7 +156,63 @@ const sendMessage = async () => {
 
 watch(chatId, (newId) => loadMessages(newId), { immediate: true })
 
-const off = client.receive('message/created', async (value: Message) => {
+const chatTypingEventOff = client.receive('chat/typing', async (payload: { chatId: string, user: User }) => {
+  if (chatId.value !== payload.chatId) {
+    return
+  }
+
+  const existing = typingUsers.value.get(payload.user.id)
+  if (existing) clearTimeout(existing.timer)
+
+  const timer = setTimeout(() => {
+    typingUsers.value.delete(payload.user.id)
+  }, TYPING_TIMEOUT_MS)
+
+  typingUsers.value.set(payload.user.id, {
+    name: payload.user.name,
+    timer,
+  })
+})
+
+const typingUsers = ref<Map<string, { name: string; timer: ReturnType<typeof setTimeout> }>>(
+  new Map(),
+)
+
+let lastTypingSentAt = 0
+const TYPING_THROTTLE_MS = 2000
+const TYPING_TIMEOUT_MS = 3500
+
+const typingLabel = computed(() => {
+  const names = Array.from(typingUsers.value.values()).map((u) => u.name)
+  if (names.length === 0) return ''
+  if (names.length === 1) return `${names[0]} is typing…`
+  if (names.length === 2) return `${names[0]} and ${names[1]} are typing…`
+  return `${names[0]} and ${names.length - 1} others are typing…`
+})
+
+const handleInput = () => {
+  autoResize()
+  notifyTyping()
+}
+
+const notifyTyping = () => {
+  if (!chatId.value || !draft.value.trim()) return
+
+  const now = Date.now()
+  if (now - lastTypingSentAt < TYPING_THROTTLE_MS) return
+
+  lastTypingSentAt = now
+
+  client.send('chat/typing', chatId.value)
+}
+
+const clearAllTyping = () => {
+  typingUsers.value.forEach((entry) => clearTimeout(entry.timer))
+  typingUsers.value.clear()
+  lastTypingSentAt = 0
+}
+
+const messageCreatedEventOff = client.receive('message/created', async (value: Message) => {
   if (chatId.value !== value.chatId) {
     return
   }
@@ -155,7 +220,12 @@ const off = client.receive('message/created', async (value: Message) => {
   await scrollToBottom()
 })
 
-onUnmounted(off)
+watch(chatId, () => clearAllTyping())
+onBeforeUnmount(() => {
+  clearAllTyping()
+  messageCreatedEventOff()
+  chatTypingEventOff()
+})
 </script>
 
 <style scoped>
@@ -301,5 +371,52 @@ button:hover:not(:disabled) {
 button:disabled {
   opacity: 0.6;
   cursor: not-allowed;
+}
+
+.typing-indicator {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 20px;
+  padding: 0 4px;
+  font-size: 0.8rem;
+  color: #94a3b8;
+}
+
+.typing-dots {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.typing-dots i {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background-color: #818cf8;
+  animation: typingBounce 1.2s infinite ease-in-out;
+}
+
+.typing-dots i:nth-child(2) {
+  animation-delay: 0.15s;
+}
+
+.typing-dots i:nth-child(3) {
+  animation-delay: 0.3s;
+}
+
+@keyframes typingBounce {
+
+  0%,
+  60%,
+  100% {
+    transform: translateY(0);
+    opacity: 0.4;
+  }
+
+  30% {
+    transform: translateY(-3px);
+    opacity: 1;
+  }
 }
 </style>
