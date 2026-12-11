@@ -45,7 +45,7 @@
 </template>
 
 <script setup lang="ts">
-import { inject, onMounted, ref } from 'vue'
+import { inject, onMounted, onUnmounted, ref } from 'vue'
 import { RouterView, useRouter } from 'vue-router'
 import { useAuth } from '@/services/useAuth'
 import { ClientKey } from './utils'
@@ -118,6 +118,12 @@ onMounted(async () => {
     isLoading.value = false
   }
 })
+
+const off = client.receive('chats/created', async (value: Chat) => {
+  chats.value.push(value)
+})
+
+onUnmounted(off)
 </script>
 
 <style scoped>
