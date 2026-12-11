@@ -15,8 +15,8 @@
         </button>
       </nav>
       <nav v-else>
-        <RouterLink v-for="item in chats" :key="item.id" :to="'chat?id=' + item.id" class="nav-item"
-          active-class="active">
+        <RouterLink v-for="item in chats" :key="item.id" :to="{ name: 'chat', params: { id: item.id } }"
+          class="nav-item" active-class="active">
           <span class="icon">▦</span>
           <span>{{ item.name }}</span>
         </RouterLink>
@@ -90,16 +90,38 @@ const selectChat = async (userId: string) => {
 
 .sidebar {
   display: flex;
+  gap: 4px;
   flex-direction: column;
   padding: 16px 12px;
   border-right: 1px solid #334155;
   background: #1e293b;
 }
 
+.tabs {
+  display: flex;
+  gap: 4px;
+}
+
+.tabs button {
+  width: 100%;
+  padding: 10px 12px;
+  border-radius: 8px;
+  border: none;
+  color: #fff;
+  cursor: pointer;
+  background-color: transparent;
+}
+
+.tabs button.active {
+  background: #6366f1;
+}
+
 nav {
   display: flex;
   flex-direction: column;
   gap: 4px;
+  color: #94a3b8;
+  text-decoration: none;
 }
 
 .nav-item {
@@ -110,8 +132,15 @@ nav {
   border-radius: 8px;
   color: #94a3b8;
   text-decoration: none;
+  background: #334155;
   font-size: 0.9rem;
   transition: background 0.15s, color 0.15s;
+}
+
+button.nav-item {
+  cursor: pointer;
+  border-color: #334155;
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, 'Open Sans', 'Helvetica Neue', sans-serif;
 }
 
 .nav-item:hover {

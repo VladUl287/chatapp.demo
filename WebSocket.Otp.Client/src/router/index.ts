@@ -10,7 +10,7 @@ const router = createRouter({
       component: HomeView,
     },
     {
-      path: '/chat',
+      path: '/chat/:id',
       name: 'chat',
       component: () => import('../views/ChatView.vue'),
     },
