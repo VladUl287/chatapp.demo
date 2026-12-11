@@ -15,7 +15,7 @@
         <p v-if="users.length === 0" class="status-text">No new users found.</p>
         <button v-for="user in users" :key="user.id" type="button" class="nav-item" :disabled="isCreatingChat"
           @click="startChat(user.id)">
-          <span class="icon">👤</span>
+          <img :src="user.avatar || 'https://placehold.co/35x35'" :alt="user.name" class="avatar" />
           <span class="truncate">{{ user.name }}</span>
         </button>
       </nav>
@@ -24,8 +24,9 @@
         <p v-if="chats.length === 0" class="status-text">No active chats.</p>
         <RouterLink v-for="chat in chats" :key="chat.id" :to="{ name: 'chat', params: { id: chat.id } }"
           class="nav-item" active-class="active">
-          <span class="icon">▦</span>
-          <span class="truncate">{{ getChatPartnerName(chat) }}</span>
+          <img :src="getChatPartner(chat)?.avatar || 'https://placehold.co/35x35'"
+            :alt="getChatPartner(chat)?.name || 'Chat avatar'" class="avatar" />
+          <span class="truncate">{{ getChatPartner(chat)?.name }}</span>
         </RouterLink>
       </nav>
 
@@ -66,9 +67,8 @@ const isLoading = ref(true)
 const isCreatingChat = ref(false)
 const error = ref<string | null>(null)
 
-const getChatPartnerName = (chat: Chat): string => {
-  const partner = chat.users.find((u) => u.id !== auth.user.value?.id)
-  return partner?.name ?? 'Unknown User'
+const getChatPartner = (chat: Chat): User | undefined => {
+  return chat.users.find((u) => u.id !== auth.user.value?.id)
 }
 
 const startChat = async (userId: string) => {
@@ -78,12 +78,10 @@ const startChat = async (userId: string) => {
   try {
     const chat = await client.send<{ userId: string }, Chat>('chats/getOrCreate', { userId })
 
-    // Prevent duplicate chats in the list if it already existed
     if (!chats.value.some((c) => c.id === chat.id)) {
       chats.value.unshift(chat)
     }
 
-    // Remove the user from the "new users" list since you now share a chat
     users.value = users.value.filter((u) => u.id !== userId)
 
     mode.value = 'chats'
@@ -97,7 +95,6 @@ const startChat = async (userId: string) => {
 
 onMounted(async () => {
   try {
-    // Fetch both endpoints concurrently instead of sequentially
     const [fetchedChats, fetchedUsers] = await Promise.all([
       client.send<Record<string, number>, Chat[]>('chats/get', { count: 25, skip: 0 }),
       client.send<Record<string, unknown>, User[]>('users/get', {
@@ -127,6 +124,15 @@ onMounted(async () => {
   background: #0f172a;
   color: #e2e8f0;
   font-family: system-ui, -apple-system, sans-serif;
+}
+
+.avatar {
+  width: 35px;
+  height: 35px;
+  border-radius: 6px;
+  object-fit: cover;
+  flex-shrink: 0;
+  background: #334155;
 }
 
 .sidebar {
