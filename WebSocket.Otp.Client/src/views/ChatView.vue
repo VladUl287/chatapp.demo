@@ -33,7 +33,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, inject, nextTick, ref, watch } from 'vue'
+import { computed, inject, nextTick, onUnmounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import type { User } from '@/services/authService'
 import { useAuth } from '@/services/useAuth'
@@ -146,6 +146,16 @@ const sendMessage = async () => {
 }
 
 watch(chatId, (newId) => loadMessages(newId), { immediate: true })
+
+const off = client.receive('message/created', async (value: Message) => {
+  if (chatId.value !== value.chatId) {
+    return
+  }
+  messages.value.push(value)
+  await scrollToBottom()
+})
+
+onUnmounted(off)
 </script>
 
 <style scoped>
