@@ -14,7 +14,7 @@ public sealed class GetMessagesEndpoint(DatabaseContext dbContext) : WsEndpoint<
     {
         return dbContext.Messages
             .Where(c => c.ChatId == request.ChatId)
-            .OrderByDescending(c => c.CreatedAt)
+            .OrderBy(c => c.CreatedAt)
             .Skip(request.Skip)
             .Take(request.Count)
             .Select(c => new MessageDto
