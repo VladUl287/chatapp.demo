@@ -18,7 +18,7 @@
         <RouterLink v-for="item in chats" :key="item.id" :to="{ name: 'chat', params: { id: item.id } }"
           class="nav-item" active-class="active">
           <span class="icon">▦</span>
-          <span>{{ item.name }}</span>
+          <span>{{item.users.find(c => c.id !== auth.user.value?.id)?.name}}</span>
         </RouterLink>
       </nav>
       <div class="spacer" />
@@ -65,7 +65,7 @@ onMounted(async () => {
 
 type Chat = {
   id: string,
-  name: string
+  users: User[]
 }
 
 const router = useRouter()

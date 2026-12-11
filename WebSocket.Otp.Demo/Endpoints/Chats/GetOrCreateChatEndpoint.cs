@@ -2,6 +2,7 @@
 using WebSocket.Otp.Demo.Database;
 using WebSocket.Otp.Demo.Database.Models;
 using WebSocket.Otp.Demo.DTOs.Chat;
+using WebSocket.Otp.Demo.DTOs.User;
 using WebSocket.Otp.Demo.Extensions;
 using WebSockets.Otp.Abstractions.Attributes;
 using WebSockets.Otp.Abstractions.Endpoints;
@@ -15,29 +16,31 @@ public sealed class GetOrCreateChatEndpoint(DatabaseContext dbContext) : WsEndpo
     public override async Task<ChatDto> HandleAsync(CreateChatDto request, IEndpointContext context)
     {
         var token = context.Token;
+
         var requestetId = request.UserId;
-
-        var requestedUser = await dbContext.Users
-            .FirstOrDefaultAsync(c => c.Id == requestetId, token) ??
-                throw new WsException($"User with id {requestetId} not found");
-
         var currentId = context.Context.User.GetUserId<Guid>();
-        var currentUser = await dbContext.Users.FindAsync(currentId) ??
-            throw new WsException($"User with id {currentId} not found");
 
         var existingChat = await dbContext.Chats
             .Where(c => c.ChatsUsers!.Any(cu => cu.UserId == requestetId) && c.ChatsUsers!.Any(cu => cu.UserId == currentId))
             .Select(c => new ChatDto
             {
                 Id = c.Id,
-                Name = c.ChatsUsers!
-                    .Where(cu => cu.UserId == requestetId)
-                    .Select(cu => cu.Name)
-                    .First()
+                Users = c.ChatsUsers!
+                    .Select(a => new UserDto
+                    {
+                        Id = a.UserId,
+                        Name = a.User!.Name
+                    })
+                    .ToList()
             })
-            .FirstOrDefaultAsync();
+            .FirstOrDefaultAsync(token);
         if (existingChat is not null)
             return existingChat;
+
+        var requestedUser = await dbContext.Users.FindAsync(requestetId) ??
+            throw new WsException($"User with id {requestetId} not found");
+        var currentUser = await dbContext.Users.FindAsync(currentId) ??
+            throw new WsException($"User with id {currentId} not found");
 
         var chat = new Chat()
         {
@@ -48,14 +51,12 @@ public sealed class GetOrCreateChatEndpoint(DatabaseContext dbContext) : WsEndpo
             new ChatUser
             {
                 ChatId = chat.Id,
-                UserId = currentId,
-                Name = requestedUser.Name
+                UserId = currentId
             },
             new ChatUser
             {
                 ChatId = chat.Id,
                 UserId = requestetId,
-                Name = currentUser.Name
             }
         );
         await dbContext.SaveChangesAsync(token);
@@ -63,12 +64,21 @@ public sealed class GetOrCreateChatEndpoint(DatabaseContext dbContext) : WsEndpo
         var result = new ChatDto
         {
             Id = chat.Id,
-            Name = requestedUser.Name
+            Users = [
+                new UserDto {
+                    Id = currentUser.Id,
+                    Name = currentUser.Name
+                },
+                new UserDto {
+                    Id = requestedUser.Id,
+                    Name = requestedUser.Name
+                },
+            ]
         };
 
         await context.Send
-            .Group(requestetId.ToString())
             .Group(currentId.ToString())
+            .Group(requestetId.ToString())
             .Except(context.Connection.Id)
             .SendAsync("chat/created", result, token);
 

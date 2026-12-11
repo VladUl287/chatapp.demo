@@ -1,6 +1,7 @@
 ﻿using Microsoft.EntityFrameworkCore;
 using WebSocket.Otp.Demo.Database;
 using WebSocket.Otp.Demo.DTOs.Chat;
+using WebSocket.Otp.Demo.DTOs.User;
 using WebSocket.Otp.Demo.Extensions;
 using WebSockets.Otp.Abstractions.Attributes;
 using WebSockets.Otp.Abstractions.Endpoints;
@@ -15,14 +16,16 @@ public sealed class GetChatsEndpoint(DatabaseContext dbContext) : WsEndpoint<Get
         var userId = context.Context.User.GetUserId<Guid>();
         return dbContext.Chats
             .Where(c => c.ChatsUsers!.Any(a => a.UserId == userId))
-            .OrderByDescending(c => c.CreatedAt)
             .Select(c => new ChatDto
             {
                 Id = c.Id,
-                Name = c.ChatsUsers!
-                    .Where(cu => cu.UserId == userId)
-                    .Select(cu => cu.Name)
-                    .First()
+                Users = c.ChatsUsers!
+                    .Select(a => new UserDto
+                    {
+                        Id = a.UserId,
+                        Name = a.User!.Name
+                    })
+                    .ToList()
             })
             .ToListAsync(context.Token);
     }

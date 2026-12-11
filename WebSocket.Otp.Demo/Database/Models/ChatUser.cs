@@ -9,6 +9,4 @@ public sealed class ChatUser
     public User? User { get; init; }
     public required Guid ChatId { get; init; }
     public Chat? Chat { get; init; }
-
-    public required string Name { get; init; }
 }
