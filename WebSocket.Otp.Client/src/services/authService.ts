@@ -81,8 +81,8 @@ export class AuthService {
   }
 
   logout() {
-    this.user.value = null
-    this.token.value = null
+    localStorage.removeItem('user')
+    localStorage.removeItem('token')
   }
 }
 

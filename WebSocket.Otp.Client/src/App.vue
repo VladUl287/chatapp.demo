@@ -34,7 +34,7 @@
 
       <div class="user-footer">
         <span class="truncate">{{ auth.user.value?.name }}</span>
-        <button type="button" class="link" @click="auth.logout()">Logout</button>
+        <button type="button" class="link" @click="logout">Logout</button>
       </div>
     </aside>
 
@@ -91,6 +91,11 @@ const startChat = async (userId: string) => {
   } finally {
     isCreatingChat.value = false
   }
+}
+
+const logout = () => {
+  auth.logout()
+  window.location.reload()
 }
 
 onMounted(async () => {

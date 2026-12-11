@@ -32,6 +32,7 @@ async function bootstrap() {
     app.provide(ClientKey, client)
   } catch (err) {
     console.error('WebSocket connection failed:', err)
+    auth.logout()
   }
 
   app.mount('#app')
