@@ -7,7 +7,7 @@ using WebSockets.Otp.Abstractions.Attributes;
 using WebSockets.Otp.Abstractions.Endpoints;
 using WebSockets.Otp.Abstractions.Exceptions;
 
-namespace WebSocket.Otp.Demo.Endpoints;
+namespace WebSocket.Otp.Demo.Endpoints.Chats;
 
 [WsEndpoint("chats/getOrCreate")]
 public sealed class GetOrCreateChatEndpoint(DatabaseContext dbContext) : WsEndpoint<CreateChatDto, ChatDto>

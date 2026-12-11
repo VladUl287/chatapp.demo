@@ -5,7 +5,7 @@ using WebSockets.Otp.Abstractions.Attributes;
 using WebSockets.Otp.Abstractions.Endpoints;
 using WebSockets.Otp.Abstractions.Exceptions;
 
-namespace WebSocket.Otp.Demo.Endpoints;
+namespace WebSocket.Otp.Demo.Endpoints.Messages;
 
 [WsEndpoint("messages/typing")]
 public sealed class TypingMessageEndpoint(DatabaseContext dbContext) : WsEndpoint<Guid>

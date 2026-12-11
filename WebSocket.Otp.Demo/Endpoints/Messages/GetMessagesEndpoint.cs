@@ -5,7 +5,7 @@ using WebSocket.Otp.Demo.DTOs.User;
 using WebSockets.Otp.Abstractions.Attributes;
 using WebSockets.Otp.Abstractions.Endpoints;
 
-namespace WebSocket.Otp.Demo.Endpoints;
+namespace WebSocket.Otp.Demo.Endpoints.Messages;
 
 [WsEndpoint("messages/get")]
 public sealed class GetMessagesEndpoint(DatabaseContext dbContext) : WsEndpoint<GetMessageRequestDto, List<MessageDto>>

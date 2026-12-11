@@ -5,10 +5,10 @@ using WebSocket.Otp.Demo.Extensions;
 using WebSockets.Otp.Abstractions.Attributes;
 using WebSockets.Otp.Abstractions.Endpoints;
 
-namespace WebSocket.Otp.Demo.Endpoints;
+namespace WebSocket.Otp.Demo.Endpoints.Chats;
 
 [WsEndpoint("chats/get")]
-public sealed class ChatsGetEndpoint(DatabaseContext dbContext) : WsEndpoint<GetChatsDto, List<ChatDto>>
+public sealed class GetChatsEndpoint(DatabaseContext dbContext) : WsEndpoint<GetChatsDto, List<ChatDto>>
 {
     public override Task<List<ChatDto>> HandleAsync(GetChatsDto request, IEndpointContext context)
     {
@@ -20,7 +20,7 @@ public sealed class ChatsGetEndpoint(DatabaseContext dbContext) : WsEndpoint<Get
             {
                 Id = c.Id,
                 Name = c.ChatsUsers!
-                    .Where(cu => cu.UserId != userId)
+                    .Where(cu => cu.UserId == userId)
                     .Select(cu => cu.Name)
                     .First()
             })
