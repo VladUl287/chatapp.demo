@@ -33,6 +33,7 @@ async function bootstrap() {
   } catch (err) {
     console.error('WebSocket connection failed:', err)
     auth.logout()
+    window.location.reload()
   }
 
   app.mount('#app')
