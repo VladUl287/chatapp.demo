@@ -2,6 +2,7 @@
 using WebSocket.Otp.Demo.Database;
 using WebSocket.Otp.Demo.Database.Models;
 using WebSocket.Otp.Demo.DTOs.Message;
+using WebSocket.Otp.Demo.DTOs.User;
 using WebSocket.Otp.Demo.Extensions;
 using WebSockets.Otp.Abstractions.Attributes;
 using WebSockets.Otp.Abstractions.Endpoints;
@@ -17,11 +18,15 @@ public sealed class CreateMessageEndpoint(DatabaseContext dbContext) : WsEndpoin
         var token = context.Token;
         var currentId = context.Context.User.GetUserId<Guid>();
 
-        if (await dbContext.Users.AnyAsync(c => c.Id != currentId))
+        var user = await dbContext.Users.FirstOrDefaultAsync(c => c.Id == currentId);
+        if (user is null)
             throw new WsException($"User with id {currentId} not found");
 
-        if (await dbContext.Chats.AnyAsync(c => c.Id != request.ChatId))
+        if (!await dbContext.Chats.AnyAsync(c => c.Id == request.ChatId))
             throw new WsException($"Chat with id {request.ChatId} not found");
+
+        if (!await dbContext.ChatsUsers.AnyAsync(c => c.ChatId == request.ChatId && c.UserId == currentId))
+            throw new WsException("User not in chat");
 
         var message = new Message
         {
@@ -38,11 +43,24 @@ public sealed class CreateMessageEndpoint(DatabaseContext dbContext) : WsEndpoin
             Id = message.Id,
             ChatId = message.ChatId,
             UserId = message.UserId,
+            User = new UserDto
+            {
+                Id = user.Id,
+                Name = user.Name
+            },
             Content = message.Content,
             CreatedAt = message.CreatedAt
         };
 
-        await context.Send.SendAsync("message/created", result, token);
+        var usersIds = await dbContext.ChatsUsers
+            .Where(c => c.ChatId == request.ChatId)
+            .Select(c => c.UserId.ToString())
+            .ToListAsync(token);
+
+        await context.Send
+            .Group(usersIds)
+            .Except(context.Connection.Id)
+            .SendAsync("message/created", result, token);
 
         return result;
     }

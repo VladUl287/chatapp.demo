@@ -11,17 +11,18 @@
 
       <div v-for="m in messages" :key="m.id" class="row" :class="{ mine: isMine(m) }">
         <div class="bubble">
+          <p class="content">{{ m.content }}</p>
           <div class="meta">
             <span class="author">{{ m.user?.name ?? m.userId }}</span>
             <time :datetime="m.createdAt">{{ formatTime(m.createdAt) }}</time>
           </div>
-          <p class="content">{{ m.content }}</p>
         </div>
       </div>
     </div>
 
     <form class="composer" @submit.prevent="sendMessage">
-      <textarea v-model="draft" placeholder="Type a message…" rows="1" @keydown.enter.exact.prevent="sendMessage" />
+      <textarea name="draft" v-model="draft" placeholder="Type a message…" rows="1"
+        @keydown.enter.exact.prevent="sendMessage" />
       <button type="submit" :disabled="sending || !draft.trim()">
         {{ sending ? 'Sending…' : 'Send' }}
       </button>
@@ -30,7 +31,7 @@
 </template>
 
 <script setup lang="ts">
-import { nextTick, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { inject } from 'vue'
 import { useRoute } from 'vue-router'
 import type { User } from '@/services/authService'
@@ -50,7 +51,7 @@ const route = useRoute()
 const client = inject(ClientKey)!
 const auth = useAuth()
 
-const chatId = route.query.id as string | undefined
+const chatId = computed(() => route.params.id as string)
 
 const messages = ref<Message[]>([])
 const loading = ref(false)
@@ -68,12 +69,12 @@ function formatTime(iso: string) {
 }
 
 async function load() {
-  if (!chatId) return
+  if (!chatId.value) return
   loading.value = true
   error.value = null
   try {
     const res = await client.send<any, Message[]>('messages/get', {
-      chatId,
+      chatId: chatId.value,
       skip: 0,
       count: 25,
     })
@@ -91,8 +92,8 @@ async function sendMessage() {
   if (!text || sending.value || !chatId) return
   sending.value = true
   try {
-    const created = await client.send<any, Message>('messages/send', {
-      chatId,
+    const created = await client.send<any, Message>('messages/create', {
+      chatId: chatId.value,
       content: text,
     })
     messages.value.push(created)
@@ -112,9 +113,8 @@ async function scrollToBottom() {
   }
 }
 
-// Re-load when navigating to a different chat without remounting the view
 watch(
-  () => route.query.id,
+  () => route.params.id,
   () => load(),
 )
 
